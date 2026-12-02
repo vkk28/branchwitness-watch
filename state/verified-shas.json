@@ -1,8 +1,8 @@
 {
   "app": "branchwitness-watch",
   "version": "1.0.0",
-  "scanCount": 3,
-  "lastScanAt": "2026-12-02T12:20:58.970073Z",
+  "scanCount": 4,
+  "lastScanAt": "2026-12-02T18:22:24.326322Z",
   "repos": {
     "SwissTPH/WHO-VA": {
       "repo": "SwissTPH/WHO-VA",
@@ -22,39 +22,26 @@
         "1.5.3": "e1a3ca922575a369bd6ca31cda71090577f90cd1"
       },
       "source": "github-api-live",
-      "previousVerifiedSha": "3eb71a0cac7eb17ea571cf1b5b428d3b53b194b8",
       "lastVerifiedSha": "3eb71a0cac7eb17ea571cf1b5b428d3b53b194b8",
-      "changedSinceLastScan": false,
-      "verifiedAt": "2026-12-02T12:20:58.970073Z"
+      "previousVerifiedSha": "00fa5ad489c4b416d26ceb54e529ee616fb08211",
+      "changedSinceLastScan": true,
+      "verifiedAt": "2026-12-02T18:22:24.326322Z",
+      "verificationStatus": "verified"
     },
     "vkk28/Branch-Witness": {
       "repo": "vkk28/Branch-Witness",
       "url": "https://github.com/vkk28/Branch-Witness",
-      "remoteHeadSha": null,
-      "source": "local-workspace",
-      "headSha": "c88a809e7c2e1d656c462ce4426be3cc4e5bd97e",
-      "localSha": "c88a809e7c2e1d656c462ce4426be3cc4e5bd97e",
-      "previousVerifiedSha": "uncommitted-workspace",
-      "lastVerifiedSha": "c88a809e7c2e1d656c462ce4426be3cc4e5bd97e",
+      "remoteHeadSha": "afdfddb2dd23034e8c019518e674bed09f3a4789",
+      "source": "github-api-live",
+      "headSha": "afdfddb2dd23034e8c019518e674bed09f3a4789",
+      "localSha": "afdfddb2dd23034e8c019518e674bed09f3a4789",
+      "previousVerifiedSha": "c88a809e7c2e1d656c462ce4426be3cc4e5bd97e",
+      "lastVerifiedSha": "afdfddb2dd23034e8c019518e674bed09f3a4789",
       "changedSinceLastScan": true,
-      "verifiedAt": "2026-12-02T12:20:58.970073Z"
+      "verifiedAt": "2026-12-02T18:22:24.326322Z"
     }
   },
   "latestAlerts": [
-    {
-      "id": "who-va-2022-id10304a",
-      "severity": "high",
-      "repo": "SwissTPH/WHO-VA",
-      "verdict": "CONFIRMED_DEADLOCK",
-      "title": "WHO 2022 VA regression on Id10304_a (469/470 other binds unchanged)",
-      "summary": "Replay a family interview: Id10304_a became unreachable in v2.0 forward-fill mode; matches DigitVA digitva-13x override.",
-      "musClauses": [
-        "Id10304_a requires Id10334 = 'yes'",
-        "Id10304_a requires Id10305 = 'yes'",
-        "Id10334 requires Id10305 != 'yes'"
-      ],
-      "solveMs": 282.61
-    },
     {
       "id": "cryptlock-room1-softlock",
       "severity": "high",
@@ -67,9 +54,65 @@
         "One-Way Bone Gate at (4,3) blocks West return (Zone 1 -> Zone 0)",
         "Exit Gate at (7,4) requires Courtyard Lever active"
       ],
-      "solveMs": 366.12
+      "solveMs": 371.65
     }
   ],
+  "whoUpstream": {
+    "status": "verified",
+    "workbook": "WHOVA2022_XLS_form_for_ODK.xlsx",
+    "baselineSha": "00fa5ad489c4b416d26ceb54e529ee616fb08211",
+    "baselineLabel": "release tag 2022.2.0",
+    "verifiedSha": "3eb71a0cac7eb17ea571cf1b5b428d3b53b194b8",
+    "headDate": "2026-11-13T16:23:47Z",
+    "headMessage": "agegroup and Id10304 (issues 95 and 96)",
+    "verifiedAt": "2026-12-02T18:22:24.326322Z",
+    "checkedAt": "2026-12-02T18:22:24.326322Z",
+    "changedSinceLastScan": true,
+    "diff": {
+      "verdict": "CONFIRMED_DIVERGENCE",
+      "totalOutcomesChecked": 470,
+      "provenUnchangedCount": 468,
+      "totalSolveMs": 633.59,
+      "changes": [
+        {
+          "outcomeId": "Id10304",
+          "label": "(Id10304) Did she have a sharp abdominal pain in the first 3 months of pregnancy?",
+          "kind": "GUARD_CHANGED",
+          "reachableBefore": true,
+          "reachableAfter": true
+        },
+        {
+          "outcomeId": "Id10304_a",
+          "label": "(Id10304_a) Did she faint when she had the sharp abdominal pain?",
+          "kind": "BECAME_REACHABLE",
+          "reachableBefore": false,
+          "reachableAfter": true
+        }
+      ]
+    },
+    "scan": {
+      "verdict": "PROVEN_SAFE_SCOPED",
+      "totalOutcomesChecked": 470,
+      "reachableCount": 470,
+      "unknownCount": 0,
+      "totalSolveMs": 2910.24,
+      "unreachable": []
+    }
+  },
+  "releaseRegression": {
+    "from": "2022.1.1",
+    "to": "2022.2.0",
+    "outcomeId": "Id10304_a",
+    "kind": "BECAME_UNREACHABLE",
+    "verdict": "CONFIRMED_DEADLOCK",
+    "musClauses": [
+      "Id10304_a requires Id10305 = 'yes'",
+      "Id10334 requires Id10305 != 'yes'",
+      "Id10304_a requires Id10334 = 'yes'"
+    ],
+    "statusAtHead": "fixed upstream (reachable at upstream HEAD 3eb71a0)",
+    "solveMs": 399.87
+  },
   "gateChecks": {
     "antiCheatControl": {
       "target": "apps/crypt-lock/src/presets/room1-naive-cheat.json",
@@ -128,6 +171,34 @@
       ],
       "alertCount": 2,
       "whoVerdict": "CONFIRMED_DEADLOCK",
+      "cryptRoom1Verdict": "CONFIRMED_DEADLOCK",
+      "antiCheatControlRejected": true,
+      "kiroRepairGatePassed": true
+    },
+    {
+      "scanNumber": 4,
+      "timestamp": "2026-12-02T18:22:24.326322Z",
+      "shaChanges": [
+        {
+          "repo": "vkk28/Branch-Witness",
+          "from": "c88a809e7c2e1d656c462ce4426be3cc4e5bd97e",
+          "to": "afdfddb2dd23034e8c019518e674bed09f3a4789"
+        },
+        {
+          "repo": "SwissTPH/WHO-VA",
+          "from": "00fa5ad489c4b416d26ceb54e529ee616fb08211",
+          "to": "3eb71a0cac7eb17ea571cf1b5b428d3b53b194b8"
+        }
+      ],
+      "alertCount": 1,
+      "whoVerdict": "CONFIRMED_DEADLOCK",
+      "whoUpstream": {
+        "status": "verified",
+        "verifiedSha": "3eb71a0cac7eb17ea571cf1b5b428d3b53b194b8",
+        "baselineSha": "00fa5ad489c4b416d26ceb54e529ee616fb08211",
+        "changes": 2,
+        "unreachableAtHead": 0
+      },
       "cryptRoom1Verdict": "CONFIRMED_DEADLOCK",
       "antiCheatControlRejected": true,
       "kiroRepairGatePassed": true

@@ -6,6 +6,11 @@ Tracks last-verified commit/release SHAs for:
 
 Executes real deterministic Z3 formal verification via `@branchwitness/cli`
 and persists scan history & SHA watermarks in `state/verified-shas.json`.
+
+For SwissTPH/WHO-VA the watcher verifies content, not just SHAs: it downloads the
+workbook at upstream HEAD, diffs it against the last verified commit, and scans it
+for questions that can never be asked. Downloaded workbooks are cached in
+`state/forms/` by commit.
 """
 
 from __future__ import annotations
@@ -14,6 +19,8 @@ import datetime as dt
 import json
 import os
 import pathlib
+import re
+import shutil
 import subprocess
 import urllib.request
 from typing import Any
@@ -21,9 +28,27 @@ from typing import Any
 APP_ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATE_DIR = pathlib.Path(os.environ.get("BRANCHWITNESS_WATCH_STATE_DIR", str(APP_ROOT / "state")))
 STATE_FILE = STATE_DIR / "verified-shas.json"
-BW_REPO = pathlib.Path(os.environ.get("BRANCHWITNESS_REPO", "/Users/varunkashyap/Desktop/BranchWitness"))
+FORMS_DIR = STATE_DIR / "forms"
+
+WHO_REPO = "SwissTPH/WHO-VA"
+WHO_WORKBOOK = "WHOVA2022_XLS_form_for_ODK.xlsx"
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+def _resolve_bw_repo() -> pathlib.Path:
+    env_path = os.environ.get("BRANCHWITNESS_REPO")
+    if env_path:
+        return pathlib.Path(env_path)
+    for candidate in (
+        APP_ROOT.parent / "BranchWitness",
+        pathlib.Path.home() / "Desktop/BranchWitness",
+    ):
+        if (candidate / "packages/branchwitness-cli/dist/cli.js").exists():
+            return candidate
+    return APP_ROOT.parent / "BranchWitness"
+
+
+BW_REPO = _resolve_bw_repo()
 CLI_BIN = BW_REPO / "packages/branchwitness-cli/dist/cli.js"
-NODE_BIN = os.environ.get("NODE_BIN", "/opt/homebrew/bin/node")
+NODE_BIN = os.environ.get("NODE_BIN") or shutil.which("node") or "/opt/homebrew/bin/node"
 
 
 def _utc_now() -> str:
@@ -125,6 +150,113 @@ def _run_bw_cli(args: list[str]) -> dict[str, Any]:
     }
 
 
+def _download_who_workbook(sha: str) -> pathlib.Path:
+    """Download the WHO VA XLSForm exactly as it exists at `sha` (cached per commit)."""
+    FORMS_DIR.mkdir(parents=True, exist_ok=True)
+    dest = FORMS_DIR / f"who-va-{sha[:12]}.xlsx"
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    url = f"https://raw.githubusercontent.com/{WHO_REPO}/{sha}/{WHO_WORKBOOK}"
+    req = urllib.request.Request(url, headers={"User-Agent": "branchwitness-watch/1.0.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = resp.read()
+    if not data.startswith(b"PK"):
+        raise RuntimeError(f"{url} did not return an .xlsx workbook")
+    tmp = dest.with_suffix(".part")
+    tmp.write_bytes(data)
+    tmp.replace(dest)
+    return dest
+
+
+def _cli_result(run: dict[str, Any], required_key: str, what: str) -> dict[str, Any]:
+    """CLI exit 0 = clean, 2 = finding; anything else (or a missing payload) is a failed check."""
+    res = run.get("result") or {}
+    if run.get("exitCode") not in (0, 2) or required_key not in res:
+        raise RuntimeError(f"{what} failed (exit {run.get('exitCode')}): {run.get('stderr') or 'no JSON output'}")
+    return res
+
+
+def verify_who_upstream(prev_state: dict[str, Any], who_info: dict[str, Any], now: str) -> dict[str, Any]:
+    """Verify the WHO VA form at upstream HEAD against the last content-verified version.
+
+    1. Baseline = the last commit whose workbook was actually verified; on the first run,
+       the latest release tag (e.g. 2022.2.0).
+    2. Download both workbooks at those exact SHAs, then run
+         branchwitness diff <baseline> <head>   (which questions changed behaviour)
+         branchwitness scan <head>              (which questions can never be asked at HEAD)
+    3. Only a successful run advances `verifiedSha`; on failure the previous result is kept.
+    """
+    prev = prev_state.get("whoUpstream") or {}
+    head = who_info.get("headSha") or ""
+    if not SHA_RE.match(head):
+        return {**prev, "status": "offline", "error": f"upstream HEAD unavailable ({who_info.get('source')})", "checkedAt": now}
+
+    if prev.get("status") == "verified" and prev.get("verifiedSha") == head:
+        return {**prev, "checkedAt": now, "changedSinceLastScan": False}
+
+    tag = who_info.get("latestTag")
+    baseline_sha = prev.get("verifiedSha")
+    baseline_label = "last verified commit"
+    if not baseline_sha:
+        baseline_sha = (who_info.get("tagShas") or {}).get(tag or "")
+        baseline_label = f"release tag {tag}"
+    if not baseline_sha or not SHA_RE.match(baseline_sha):
+        return {**prev, "status": "error", "error": "no baseline release SHA available", "checkedAt": now}
+
+    try:
+        base_path = _download_who_workbook(baseline_sha)
+        head_path = _download_who_workbook(head)
+        diff = _cli_result(_run_bw_cli(["diff", str(base_path), str(head_path)]), "divergences", "branchwitness diff")
+        scan = _cli_result(_run_bw_cli(["scan", str(head_path)]), "unreachable", "branchwitness scan")
+    except Exception as exc:  # network, conversion, or solver failure: keep the last good result
+        return {**prev, "status": "error", "error": str(exc), "checkedAt": now}
+
+    return {
+        "status": "verified",
+        "workbook": WHO_WORKBOOK,
+        "baselineSha": baseline_sha,
+        "baselineLabel": baseline_label,
+        "verifiedSha": head,
+        "headDate": who_info.get("headDate"),
+        "headMessage": who_info.get("headMessage"),
+        "verifiedAt": now,
+        "checkedAt": now,
+        "changedSinceLastScan": True,
+        "diff": {
+            "verdict": diff.get("verdict"),
+            "totalOutcomesChecked": diff.get("totalOutcomesChecked"),
+            "provenUnchangedCount": diff.get("provenUnchangedCount"),
+            "totalSolveMs": diff.get("totalSolveMs"),
+            "changes": [
+                {
+                    "outcomeId": d.get("outcomeId"),
+                    "label": d.get("label"),
+                    "kind": d.get("kind"),
+                    "reachableBefore": d.get("reachableBefore"),
+                    "reachableAfter": d.get("reachableAfter"),
+                }
+                for d in diff.get("divergences", [])
+            ],
+        },
+        "scan": {
+            "verdict": scan.get("verdict"),
+            "totalOutcomesChecked": scan.get("totalOutcomesChecked"),
+            "reachableCount": scan.get("reachableCount"),
+            "unknownCount": len(scan.get("unknown", [])),
+            "totalSolveMs": scan.get("totalSolveMs"),
+            "unreachable": [
+                {
+                    "outcomeId": u.get("outcomeId"),
+                    "label": u.get("label"),
+                    "musClauses": [c.get("label") for c in (u.get("mus") or {}).get("clauses", [])],
+                    "solveMs": u.get("solveMs"),
+                }
+                for u in scan.get("unreachable", [])
+            ],
+        },
+    }
+
+
 def load_state() -> dict[str, Any]:
     if STATE_FILE.exists():
         try:
@@ -151,6 +283,8 @@ def run_stateful_watch_scan() -> dict[str, Any]:
     fetched_repos = fetch_watched_shas()
     sha_changes: list[dict[str, Any]] = []
     for repo_key, info in fetched_repos.items():
+        if repo_key == WHO_REPO:
+            continue  # WHO-VA is only "verified" once its workbook content passes Z3 (below)
         prev_sha = prev_repos.get(repo_key, {}).get("lastVerifiedSha")
         cur_sha = info.get("headSha")
         changed = prev_sha != cur_sha
@@ -160,6 +294,18 @@ def run_stateful_watch_scan() -> dict[str, Any]:
         info["verifiedAt"] = now
         if changed:
             sha_changes.append({"repo": repo_key, "from": prev_sha, "to": cur_sha})
+
+    # Verify the WHO VA workbook at upstream HEAD (download -> diff vs last verified -> scan)
+    who_info = fetched_repos[WHO_REPO]
+    who_up = verify_who_upstream(prev_state, who_info, now)
+    who_verified = who_up.get("status") == "verified"
+    who_info["lastVerifiedSha"] = who_up.get("verifiedSha")
+    who_info["previousVerifiedSha"] = who_up.get("baselineSha")
+    who_info["changedSinceLastScan"] = bool(who_verified and who_up.get("changedSinceLastScan"))
+    who_info["verifiedAt"] = who_up.get("verifiedAt")
+    who_info["verificationStatus"] = who_up.get("status")
+    if who_info["changedSinceLastScan"]:
+        sha_changes.append({"repo": WHO_REPO, "from": who_up.get("baselineSha"), "to": who_up.get("verifiedSha")})
 
     # Execute real deterministic Z3 scans via @branchwitness/cli
     who_diff = _run_bw_cli([
@@ -191,19 +337,48 @@ def run_stateful_watch_scan() -> dict[str, Any]:
 
     alerts: list[dict[str, Any]] = []
 
+    # Alerts for WHO come only from the verified workbook at upstream HEAD: a question
+    # that can never be asked there is a live defect; anything already fixed is not.
+    # If this scan could not verify HEAD, the last verified commit's result still stands
+    # (it is labelled with that commit, never presented as HEAD).
+    has_who_result = bool(who_up.get("scan")) and bool(who_up.get("verifiedSha"))
+    head_unreachable = (who_up.get("scan") or {}).get("unreachable", []) if has_who_result else []
+    head_short = (who_up.get("verifiedSha") or "")[:7]
+    where = f"upstream HEAD {head_short}" if who_verified else f"last verified commit {head_short}"
+    for u in head_unreachable:
+        alerts.append({
+            "id": f"who-va-head-{u.get('outcomeId')}",
+            "severity": "high",
+            "repo": WHO_REPO,
+            "verdict": "CONFIRMED_DEADLOCK",
+            "title": f"{u.get('outcomeId')} can never be asked at {where}",
+            "summary": u.get("label") or "",
+            "musClauses": u.get("musClauses", []),
+            "solveMs": u.get("solveMs"),
+        })
+
+    # Historical release regression (v1.1 -> v2.0 tags), tracked against the state of HEAD
     who_res = who_diff.get("result") or {}
+    release_regression = None
     if who_res.get("divergences"):
         div = who_res["divergences"][0]
-        alerts.append({
-            "id": "who-va-2022-id10304a",
-            "severity": "high",
-            "repo": "SwissTPH/WHO-VA",
-            "verdict": div.get("verdict", "CONFIRMED_DEADLOCK"),
-            "title": f"WHO 2022 VA regression on {div.get('outcomeId')} (469/470 other binds unchanged)",
-            "summary": "Replay a family interview: Id10304_a became unreachable in v2.0 forward-fill mode; matches DigitVA digitva-13x override.",
+        oid = div.get("outcomeId")
+        if not has_who_result:
+            status_at_head = "unknown (upstream not verified yet)"
+        elif any(u.get("outcomeId") == oid for u in head_unreachable):
+            status_at_head = f"still unreachable at {where}"
+        else:
+            status_at_head = f"fixed upstream (reachable at {where})"
+        release_regression = {
+            "from": "2022.1.1",
+            "to": "2022.2.0",
+            "outcomeId": oid,
+            "kind": div.get("kind"),
+            "verdict": div.get("verdict"),
             "musClauses": [c.get("label") for c in (div.get("musAfter") or {}).get("clauses", [])],
+            "statusAtHead": status_at_head,
             "solveMs": who_res.get("totalSolveMs"),
-        })
+        }
 
     c1_res = crypt_room1.get("result") or {}
     if c1_res.get("verdict") == "CONFIRMED_DEADLOCK":
@@ -227,6 +402,13 @@ def run_stateful_watch_scan() -> dict[str, Any]:
         "shaChanges": sha_changes,
         "alertCount": len(alerts),
         "whoVerdict": who_res.get("verdict"),
+        "whoUpstream": {
+            "status": who_up.get("status"),
+            "verifiedSha": who_up.get("verifiedSha"),
+            "baselineSha": who_up.get("baselineSha"),
+            "changes": len((who_up.get("diff") or {}).get("changes", [])),
+            "unreachableAtHead": len(head_unreachable),
+        },
         "cryptRoom1Verdict": c1_res.get("verdict"),
         "antiCheatControlRejected": not bool(cheat_res.get("passed", True)),
         "kiroRepairGatePassed": bool(patch_res.get("passed", False)),
@@ -239,6 +421,8 @@ def run_stateful_watch_scan() -> dict[str, Any]:
         "lastScanAt": now,
         "repos": fetched_repos,
         "latestAlerts": alerts,
+        "whoUpstream": who_up,
+        "releaseRegression": release_regression,
         "gateChecks": {
             "antiCheatControl": {
                 "target": "apps/crypt-lock/src/presets/room1-naive-cheat.json",

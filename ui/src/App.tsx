@@ -31,11 +31,58 @@ interface GateCheck {
   exitCode?: number
 }
 
+interface UpstreamChange {
+  outcomeId: string
+  label?: string
+  kind: string
+  reachableBefore?: boolean
+  reachableAfter?: boolean
+}
+
+interface WhoUpstream {
+  status: 'verified' | 'error' | 'offline' | string
+  error?: string
+  workbook?: string
+  baselineSha?: string
+  baselineLabel?: string
+  verifiedSha?: string
+  headDate?: string
+  headMessage?: string
+  verifiedAt?: string
+  checkedAt?: string
+  changedSinceLastScan?: boolean
+  diff?: {
+    verdict?: string
+    totalOutcomesChecked?: number
+    provenUnchangedCount?: number
+    totalSolveMs?: number
+    changes: UpstreamChange[]
+  }
+  scan?: {
+    verdict?: string
+    totalOutcomesChecked?: number
+    reachableCount?: number
+    unknownCount?: number
+    totalSolveMs?: number
+    unreachable: Array<{ outcomeId: string; label?: string; musClauses: string[]; solveMs?: number }>
+  }
+}
+
+interface ReleaseRegression {
+  from: string
+  to: string
+  outcomeId: string
+  kind?: string
+  statusAtHead: string
+}
+
 interface WatchState {
   scanCount: number
   lastScanAt: string | null
   repos: Record<string, WatchRepo>
   latestAlerts: WatchAlert[]
+  whoUpstream?: WhoUpstream
+  releaseRegression?: ReleaseRegression | null
   gateChecks?: {
     antiCheatControl?: GateCheck
     kiroSurgicalRepair?: GateCheck
@@ -63,6 +110,7 @@ const CSS = `
 .bww-kv > div { display: flex; align-items: baseline; gap: 10px; }
 .bww-kv dt { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bww-dim); }
 .bww-kv dd { margin: 0; }
+.bww-who-kv { margin-top: 12px; }
 .bww-btn { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--bww-rule-strong);
   background: transparent; color: inherit; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
   transition: background-color .12s ease, border-color .12s ease; }
@@ -89,8 +137,8 @@ const CSS = `
 .bww-mark { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .bww-mark::before { content: ""; width: 7px; height: 7px; background: currentColor; flex-shrink: 0; }
 .bww-mark.is-dim::before { background: transparent; border: 1.5px solid currentColor; }
-.is-neg { color: var(--bww-neg); }
-.is-pos { color: var(--bww-pos); }
+.bww .is-neg { color: var(--bww-neg); }
+.bww .is-pos { color: var(--bww-pos); }
 
 .bww-alerts { margin: 4px 0 0; padding: 0; list-style: none; }
 .bww-alert { padding: 14px 0; border-top: 1px solid var(--bww-rule); }
@@ -191,6 +239,7 @@ export default function BranchwitnessWatch() {
 
   const repoList = state ? Object.values(state.repos) : []
   const alerts = state?.latestAlerts ?? []
+  const who = state?.whoUpstream
   const control = state?.gateChecks?.antiCheatControl
   const gateValue =
     control?.passed === false ? 'ENFORCED' : control?.passed === true ? 'NOT ENFORCED' : 'PENDING'
@@ -291,6 +340,132 @@ export default function BranchwitnessWatch() {
                 ))}
               </tbody>
             </table>
+          )}
+        </Card>
+
+        <Card>
+          <div className="bww-head">
+            <CardTitle>WHO-VA form at upstream HEAD</CardTitle>
+            <span className="bww-head-meta">workbook downloaded and verified per commit</span>
+          </div>
+          {!who ? (
+            <p className="text-sm text-muted" style={{ marginTop: 12 }}>
+              {loading ? 'Loading…' : 'Not verified yet. Run a live watch scan.'}
+            </p>
+          ) : (
+            <>
+              <dl className="bww-kv bww-who-kv">
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    <span className={`bww-mark ${who.status === 'verified' ? 'is-pos' : 'is-neg'}`}>
+                      {who.status === 'verified' ? 'Verified' : who.status === 'offline' ? 'Offline' : 'Error'}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Compared</dt>
+                  <dd className="bww-mono">
+                    {shortRef(who.baselineSha)} → {shortRef(who.verifiedSha)}
+                    {who.baselineLabel && <span className="bww-dim"> · baseline: {who.baselineLabel}</span>}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Verified</dt>
+                  <dd className="bww-mono">{formatUtc(who.verifiedAt)}</dd>
+                </div>
+              </dl>
+              {who.headMessage && (
+                <p className="bww-dim" style={{ margin: '8px 0 0', fontSize: 12.5 }}>
+                  HEAD commit: <span className="bww-mono">{shortRef(who.verifiedSha)}</span> “{who.headMessage}”
+                  {who.headDate && <> · {formatUtc(who.headDate)}</>}
+                </p>
+              )}
+              {who.status !== 'verified' && who.error && (
+                <p className="bww-error">
+                  <span className="bww-mark">{who.status.toUpperCase()}</span>
+                  <span>
+                    {who.error}. Showing the last verified commit, not HEAD.
+                  </span>
+                </p>
+              )}
+
+              {who.diff && (
+                <table className="bww-table">
+                  <thead>
+                    <tr>
+                      <th>Changed question</th>
+                      <th>Change</th>
+                      <th className="bww-r">Reachable before → after</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {who.diff.changes.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="bww-dim">
+                          No behaviour change since the baseline.
+                        </td>
+                      </tr>
+                    ) : (
+                      who.diff.changes.map((c) => (
+                        <tr key={c.outcomeId}>
+                          <td>
+                            <div className="bww-mono bww-strong">{c.outcomeId}</div>
+                            {c.label && <div className="bww-dim" style={{ fontSize: 12 }}>{c.label}</div>}
+                          </td>
+                          <td className="bww-mono bww-nowrap">
+                            <span className={`bww-mark ${c.kind === 'BECAME_UNREACHABLE' ? 'is-neg' : c.kind === 'BECAME_REACHABLE' ? 'is-pos' : 'is-dim'}`}>
+                              {c.kind}
+                            </span>
+                          </td>
+                          <td className="bww-mono bww-r bww-nowrap">
+                            {String(c.reachableBefore)} → {String(c.reachableAfter)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              )}
+
+              <dl className="bww-kv" style={{ marginTop: 12 }}>
+                {who.diff && (
+                  <div>
+                    <dt>Unchanged</dt>
+                    <dd className="bww-mono">
+                      {who.diff.provenUnchangedCount}/{who.diff.totalOutcomesChecked}
+                      <span className="bww-dim"> · {who.diff.totalSolveMs} ms</span>
+                    </dd>
+                  </div>
+                )}
+                {who.scan && (
+                  <div>
+                    <dt>Never asked at HEAD</dt>
+                    <dd className="bww-mono">
+                      <span className={who.scan.unreachable.length > 0 ? 'is-neg' : 'is-pos'}>
+                        {who.scan.unreachable.length}
+                      </span>
+                      <span className="bww-dim">
+                        {' '}
+                        of {who.scan.totalOutcomesChecked} · {who.scan.totalSolveMs} ms
+                        {who.scan.unknownCount ? ` · ${who.scan.unknownCount} unknown` : ''}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+                {state?.releaseRegression && (
+                  <div>
+                    <dt>
+                      {state.releaseRegression.from} → {state.releaseRegression.to} regression
+                    </dt>
+                    <dd>
+                      <span className="bww-mono">{state.releaseRegression.outcomeId}</span>
+                      <span className="bww-dim"> · {state.releaseRegression.statusAtHead}</span>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </>
           )}
         </Card>
 

@@ -2,7 +2,7 @@
   "name": "branchwitness-watch",
   "version": "1.0.0",
   "displayName": "BranchWitness Watch",
-  "description": "Autonomous Kiro Crew upstream watcher for BranchWitness v4.0: persists last-verified commit SHAs for vkk28/Branch-Witness and SwissTPH/WHO-VA, runs scheduled Z3 formal verification diffs & anti-cheat repair gates via branchwitness-mcp, and surfaces deletion-minimal MUS alerts.",
+  "description": "Autonomous Kiro Crew upstream watcher for BranchWitness: persists last-verified commit SHAs for vkk28/Branch-Witness and SwissTPH/WHO-VA, downloads and diffs upstream WHO XLSForms via Z3, runs anti-cheat repair gates, and surfaces deletion-minimal MUS alerts.",
   "author": "Varun Kashyap",
   "license": "MIT",
   "repository": "https://github.com/vkk28/branchwitness-watch",

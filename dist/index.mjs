@@ -1,8 +1,8 @@
-import { jsxs as t, Fragment as k, jsx as e } from "react/jsx-runtime";
-import { useAppApi as P } from "@kirocrew/app-sdk";
-import { PageHeader as W, StatCard as b, Card as u, CardTitle as g } from "@kirocrew/app-sdk/ui";
-import { useState as p, useEffect as C } from "react";
-const L = `
+import { jsxs as a, Fragment as u, jsx as e } from "react/jsx-runtime";
+import { useAppApi as D } from "@kirocrew/app-sdk";
+import { PageHeader as U, StatCard as g, Card as f, CardTitle as x } from "@kirocrew/app-sdk/ui";
+import { useState as h, useEffect as R } from "react";
+const O = `
 .bww { --bww-rule: color-mix(in srgb, currentColor 11%, transparent);
   --bww-rule-strong: color-mix(in srgb, currentColor 20%, transparent);
   --bww-dim: color-mix(in srgb, currentColor 58%, transparent);
@@ -18,6 +18,7 @@ const L = `
 .bww-kv > div { display: flex; align-items: baseline; gap: 10px; }
 .bww-kv dt { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bww-dim); }
 .bww-kv dd { margin: 0; }
+.bww-who-kv { margin-top: 12px; }
 .bww-btn { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--bww-rule-strong);
   background: transparent; color: inherit; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
   transition: background-color .12s ease, border-color .12s ease; }
@@ -44,8 +45,8 @@ const L = `
 .bww-mark { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .bww-mark::before { content: ""; width: 7px; height: 7px; background: currentColor; flex-shrink: 0; }
 .bww-mark.is-dim::before { background: transparent; border: 1.5px solid currentColor; }
-.is-neg { color: var(--bww-neg); }
-.is-pos { color: var(--bww-pos); }
+.bww .is-neg { color: var(--bww-neg); }
+.bww .is-pos { color: var(--bww-pos); }
 
 .bww-alerts { margin: 4px 0 0; padding: 0; list-style: none; }
 .bww-alert { padding: 14px 0; border-top: 1px solid var(--bww-rule); }
@@ -61,91 +62,91 @@ const L = `
 .bww-mus li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 3px 0; font-size: 12px; }
 .bww-mus-idx { color: var(--bww-dim); }
 `, V = /^[0-9a-f]{7,40}$/i;
-function E(s) {
-  return s ? V.test(s) ? s.slice(0, 12) : s : "—";
+function p(i) {
+  return i ? V.test(i) ? i.slice(0, 12) : i : "—";
 }
-function R(s) {
-  if (!s) return "—";
-  const r = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/.exec(s);
-  return r ? `${r[1]} ${r[2]} UTC` : s;
+function v(i) {
+  if (!i) return "—";
+  const r = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/.exec(i);
+  return r ? `${r[1]} ${r[2]} UTC` : i;
 }
-function O(s, r) {
-  if (!s) return null;
-  const w = Date.parse(s);
-  if (Number.isNaN(w)) return null;
-  const i = Math.max(0, Math.round((r - w) / 1e3));
-  if (i < 60) return "just now";
-  const l = Math.round(i / 60);
-  if (l < 60) return `${l} min ago`;
-  const c = Math.round(l / 60);
+function j(i, r) {
+  if (!i) return null;
+  const m = Date.parse(i);
+  if (Number.isNaN(m)) return null;
+  const l = Math.max(0, Math.round((r - m) / 1e3));
+  if (l < 60) return "just now";
+  const d = Math.round(l / 60);
+  if (d < 60) return `${d} min ago`;
+  const c = Math.round(d / 60);
   return c < 48 ? `${c} h ago` : `${Math.round(c / 24)} d ago`;
 }
-const U = [
+const W = [
   { key: "antiCheatControl", label: "Anti-cheat control (naive door-deleting fix)", expectPassed: !1, expectExit: 2 },
   { key: "kiroSurgicalRepair", label: "Kiro surgical repair (flow-patcher)", expectPassed: !0, expectExit: 0 }
 ];
-function Z() {
-  var y;
-  const s = P(), [r, w] = p(null), [i, l] = p(!0), [c, x] = p(!1), [f, m] = p(null), [A, z] = p(() => Date.now()), M = async () => {
-    l(!0), m(null);
+function I() {
+  var E;
+  const i = D(), [r, m] = h(null), [l, d] = h(!0), [c, S] = h(!1), [k, b] = h(null), [M, z] = h(() => Date.now()), H = async () => {
+    d(!0), b(null);
     try {
-      const a = await s.get("/state");
-      w(a);
-    } catch (a) {
-      m(a instanceof Error ? a.message : String(a));
+      const n = await i.get("/state");
+      m(n);
+    } catch (n) {
+      b(n instanceof Error ? n.message : String(n));
     } finally {
-      l(!1);
+      d(!1);
     }
   }, T = async () => {
-    x(!0), m(null);
+    S(!0), b(null);
     try {
-      const a = await s.post("/scan", {});
-      w(a);
-    } catch (a) {
-      m(a instanceof Error ? a.message : String(a));
+      const n = await i.post("/scan", {});
+      m(n);
+    } catch (n) {
+      b(n instanceof Error ? n.message : String(n));
     } finally {
-      x(!1);
+      S(!1);
     }
   };
-  C(() => {
-    M();
-  }, []), C(() => {
-    const a = window.setInterval(() => z(Date.now()), 3e4);
-    return () => window.clearInterval(a);
+  R(() => {
+    H();
+  }, []), R(() => {
+    const n = window.setInterval(() => z(Date.now()), 3e4);
+    return () => window.clearInterval(n);
   }, []);
-  const v = r ? Object.values(r.repos) : [], h = (r == null ? void 0 : r.latestAlerts) ?? [], o = (y = r == null ? void 0 : r.gateChecks) == null ? void 0 : y.antiCheatControl, j = (o == null ? void 0 : o.passed) === !1 ? "ENFORCED" : (o == null ? void 0 : o.passed) === !0 ? "NOT ENFORCED" : "PENDING", N = O(r == null ? void 0 : r.lastScanAt, A);
-  return /* @__PURE__ */ t(k, { children: [
+  const y = r ? Object.values(r.repos) : [], N = (r == null ? void 0 : r.latestAlerts) ?? [], s = r == null ? void 0 : r.whoUpstream, o = (E = r == null ? void 0 : r.gateChecks) == null ? void 0 : E.antiCheatControl, L = (o == null ? void 0 : o.passed) === !1 ? "ENFORCED" : (o == null ? void 0 : o.passed) === !0 ? "NOT ENFORCED" : "PENDING", C = j(r == null ? void 0 : r.lastScanAt, M);
+  return /* @__PURE__ */ a(u, { children: [
     /* @__PURE__ */ e(
-      W,
+      U,
       {
         title: "BranchWitness Watch",
         subtitle: "Stateful Z3 upstream watcher for SwissTPH/WHO-VA and vkk28/Branch-Witness"
       }
     ),
-    /* @__PURE__ */ t("div", { className: "bww px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-5", children: [
-      /* @__PURE__ */ e("style", { children: L }),
-      /* @__PURE__ */ t("div", { className: "bww-stats", children: [
-        /* @__PURE__ */ e(b, { label: "Watched Repos", value: r ? String(v.length) : "—", accent: !0 }),
-        /* @__PURE__ */ e(b, { label: "Stateful Scans", value: r ? String(r.scanCount) : "—" }),
-        /* @__PURE__ */ e(b, { label: "Z3 MUS Alerts", value: r ? String(h.length) : "—" }),
-        /* @__PURE__ */ e(b, { label: "Anti-Cheat Gate", value: j })
+    /* @__PURE__ */ a("div", { className: "bww px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-5", children: [
+      /* @__PURE__ */ e("style", { children: O }),
+      /* @__PURE__ */ a("div", { className: "bww-stats", children: [
+        /* @__PURE__ */ e(g, { label: "Watched Repos", value: r ? String(y.length) : "—", accent: !0 }),
+        /* @__PURE__ */ e(g, { label: "Stateful Scans", value: r ? String(r.scanCount) : "—" }),
+        /* @__PURE__ */ e(g, { label: "Z3 MUS Alerts", value: r ? String(N.length) : "—" }),
+        /* @__PURE__ */ e(g, { label: "Anti-Cheat Gate", value: L })
       ] }),
-      /* @__PURE__ */ t("div", { children: [
-        /* @__PURE__ */ t("div", { className: "bww-status", children: [
-          /* @__PURE__ */ t("dl", { className: "bww-kv", children: [
-            /* @__PURE__ */ t("div", { children: [
+      /* @__PURE__ */ a("div", { children: [
+        /* @__PURE__ */ a("div", { className: "bww-status", children: [
+          /* @__PURE__ */ a("dl", { className: "bww-kv", children: [
+            /* @__PURE__ */ a("div", { children: [
               /* @__PURE__ */ e("dt", { children: "Last scan" }),
-              /* @__PURE__ */ t("dd", { className: "bww-mono", children: [
-                i && !r ? "loading…" : R(r == null ? void 0 : r.lastScanAt),
-                N && /* @__PURE__ */ t("span", { className: "bww-dim", children: [
+              /* @__PURE__ */ a("dd", { className: "bww-mono", children: [
+                l && !r ? "loading…" : v(r == null ? void 0 : r.lastScanAt),
+                C && /* @__PURE__ */ a("span", { className: "bww-dim", children: [
                   " · ",
-                  N
+                  C
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ t("div", { children: [
+            /* @__PURE__ */ a("div", { children: [
               /* @__PURE__ */ e("dt", { children: "Scan" }),
-              /* @__PURE__ */ t("dd", { className: "bww-mono", children: [
+              /* @__PURE__ */ a("dd", { className: "bww-mono", children: [
                 "#",
                 (r == null ? void 0 : r.scanCount) ?? 0
               ] })
@@ -153,18 +154,18 @@ function Z() {
           ] }),
           /* @__PURE__ */ e("button", { className: "bww-btn", onClick: () => void T(), disabled: c, children: c ? "Running Z3 Watch Scan…" : "Run Live Watch Scan" })
         ] }),
-        f && /* @__PURE__ */ t("p", { className: "bww-error", role: "alert", children: [
+        k && /* @__PURE__ */ a("p", { className: "bww-error", role: "alert", children: [
           /* @__PURE__ */ e("span", { className: "bww-mark", children: "ERROR" }),
-          /* @__PURE__ */ e("span", { children: f })
+          /* @__PURE__ */ e("span", { children: k })
         ] })
       ] }),
-      /* @__PURE__ */ t(u, { children: [
-        /* @__PURE__ */ t("div", { className: "bww-head", children: [
-          /* @__PURE__ */ e(g, { children: "Upstream SHA watermarks" }),
+      /* @__PURE__ */ a(f, { children: [
+        /* @__PURE__ */ a("div", { className: "bww-head", children: [
+          /* @__PURE__ */ e(x, { children: "Upstream SHA watermarks" }),
           /* @__PURE__ */ e("span", { className: "bww-head-meta", children: "last verified commit per repository" })
         ] }),
-        i && !r ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: "Loading stateful SHA tracker…" }) : /* @__PURE__ */ t("table", { className: "bww-table", children: [
-          /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ t("tr", { children: [
+        l && !r ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: "Loading stateful SHA tracker…" }) : /* @__PURE__ */ a("table", { className: "bww-table", children: [
+          /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ a("tr", { children: [
             /* @__PURE__ */ e("th", { children: "Repository" }),
             /* @__PURE__ */ e("th", { children: "Source" }),
             /* @__PURE__ */ e("th", { children: "Last verified" }),
@@ -172,98 +173,210 @@ function Z() {
             /* @__PURE__ */ e("th", { children: "Status" }),
             /* @__PURE__ */ e("th", { className: "bww-r", children: "Verified at" })
           ] }) }),
-          /* @__PURE__ */ e("tbody", { children: v.map((a) => /* @__PURE__ */ t("tr", { children: [
-            /* @__PURE__ */ e("td", { className: "bww-strong bww-nowrap", children: a.repo }),
-            /* @__PURE__ */ t("td", { className: "bww-dim", children: [
-              a.source ?? "—",
-              a.latestTag && /* @__PURE__ */ t(k, { children: [
+          /* @__PURE__ */ e("tbody", { children: y.map((n) => /* @__PURE__ */ a("tr", { children: [
+            /* @__PURE__ */ e("td", { className: "bww-strong bww-nowrap", children: n.repo }),
+            /* @__PURE__ */ a("td", { className: "bww-dim", children: [
+              n.source ?? "—",
+              n.latestTag && /* @__PURE__ */ a(u, { children: [
                 " · tag ",
-                /* @__PURE__ */ e("span", { className: "bww-mono", children: a.latestTag })
+                /* @__PURE__ */ e("span", { className: "bww-mono", children: n.latestTag })
               ] })
             ] }),
-            /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap", title: a.lastVerifiedSha, children: E(a.lastVerifiedSha) }),
-            /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap bww-dim", title: a.previousVerifiedSha ?? void 0, children: E(a.previousVerifiedSha) }),
-            /* @__PURE__ */ e("td", { className: "bww-nowrap", children: a.changedSinceLastScan ? /* @__PURE__ */ e("span", { className: "bww-mark", children: "Advanced this scan" }) : /* @__PURE__ */ e("span", { className: "bww-mark is-dim bww-dim", children: "Unchanged" }) }),
-            /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap bww-r bww-dim", children: R(a.verifiedAt) })
-          ] }, a.repo)) })
+            /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap", title: n.lastVerifiedSha, children: p(n.lastVerifiedSha) }),
+            /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap bww-dim", title: n.previousVerifiedSha ?? void 0, children: p(n.previousVerifiedSha) }),
+            /* @__PURE__ */ e("td", { className: "bww-nowrap", children: n.changedSinceLastScan ? /* @__PURE__ */ e("span", { className: "bww-mark", children: "Advanced this scan" }) : /* @__PURE__ */ e("span", { className: "bww-mark is-dim bww-dim", children: "Unchanged" }) }),
+            /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap bww-r bww-dim", children: v(n.verifiedAt) })
+          ] }, n.repo)) })
         ] })
       ] }),
-      /* @__PURE__ */ t(u, { children: [
-        /* @__PURE__ */ t("div", { className: "bww-head", children: [
-          /* @__PURE__ */ e(g, { children: "Z3 verification alerts" }),
-          /* @__PURE__ */ e("span", { className: "bww-head-meta", children: "deletion-minimal MUS per finding" })
+      /* @__PURE__ */ a(f, { children: [
+        /* @__PURE__ */ a("div", { className: "bww-head", children: [
+          /* @__PURE__ */ e(x, { children: "WHO-VA form at upstream HEAD" }),
+          /* @__PURE__ */ e("span", { className: "bww-head-meta", children: "workbook downloaded and verified per commit" })
         ] }),
-        h.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: "No alerts recorded yet. Run a live watch scan to check both upstreams." }) : /* @__PURE__ */ e("ol", { className: "bww-alerts", children: h.map((a) => /* @__PURE__ */ t("li", { className: "bww-alert", children: [
-          /* @__PURE__ */ t("div", { className: "bww-alert-top", children: [
-            /* @__PURE__ */ t("span", { children: [
-              /* @__PURE__ */ e("span", { className: "bww-mark bww-mono is-neg", children: a.verdict }),
-              /* @__PURE__ */ e("span", { className: "bww-dim", children: a.repo }),
-              /* @__PURE__ */ t("span", { className: "bww-dim", children: [
-                "severity ",
-                a.severity
+        s ? /* @__PURE__ */ a(u, { children: [
+          /* @__PURE__ */ a("dl", { className: "bww-kv bww-who-kv", children: [
+            /* @__PURE__ */ a("div", { children: [
+              /* @__PURE__ */ e("dt", { children: "Status" }),
+              /* @__PURE__ */ e("dd", { children: /* @__PURE__ */ e("span", { className: `bww-mark ${s.status === "verified" ? "is-pos" : "is-neg"}`, children: s.status === "verified" ? "Verified" : s.status === "offline" ? "Offline" : "Error" }) })
+            ] }),
+            /* @__PURE__ */ a("div", { children: [
+              /* @__PURE__ */ e("dt", { children: "Compared" }),
+              /* @__PURE__ */ a("dd", { className: "bww-mono", children: [
+                p(s.baselineSha),
+                " → ",
+                p(s.verifiedSha),
+                s.baselineLabel && /* @__PURE__ */ a("span", { className: "bww-dim", children: [
+                  " · baseline: ",
+                  s.baselineLabel
+                ] })
               ] })
             ] }),
-            a.solveMs !== void 0 && /* @__PURE__ */ t("span", { className: "bww-mono bww-dim", children: [
-              a.solveMs.toFixed(2),
+            /* @__PURE__ */ a("div", { children: [
+              /* @__PURE__ */ e("dt", { children: "Verified" }),
+              /* @__PURE__ */ e("dd", { className: "bww-mono", children: v(s.verifiedAt) })
+            ] })
+          ] }),
+          s.headMessage && /* @__PURE__ */ a("p", { className: "bww-dim", style: { margin: "8px 0 0", fontSize: 12.5 }, children: [
+            "HEAD commit: ",
+            /* @__PURE__ */ e("span", { className: "bww-mono", children: p(s.verifiedSha) }),
+            " “",
+            s.headMessage,
+            "”",
+            s.headDate && /* @__PURE__ */ a(u, { children: [
+              " · ",
+              v(s.headDate)
+            ] })
+          ] }),
+          s.status !== "verified" && s.error && /* @__PURE__ */ a("p", { className: "bww-error", children: [
+            /* @__PURE__ */ e("span", { className: "bww-mark", children: s.status.toUpperCase() }),
+            /* @__PURE__ */ a("span", { children: [
+              s.error,
+              ". Showing the last verified commit, not HEAD."
+            ] })
+          ] }),
+          s.diff && /* @__PURE__ */ a("table", { className: "bww-table", children: [
+            /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ a("tr", { children: [
+              /* @__PURE__ */ e("th", { children: "Changed question" }),
+              /* @__PURE__ */ e("th", { children: "Change" }),
+              /* @__PURE__ */ e("th", { className: "bww-r", children: "Reachable before → after" })
+            ] }) }),
+            /* @__PURE__ */ e("tbody", { children: s.diff.changes.length === 0 ? /* @__PURE__ */ e("tr", { children: /* @__PURE__ */ e("td", { colSpan: 3, className: "bww-dim", children: "No behaviour change since the baseline." }) }) : s.diff.changes.map((n) => /* @__PURE__ */ a("tr", { children: [
+              /* @__PURE__ */ a("td", { children: [
+                /* @__PURE__ */ e("div", { className: "bww-mono bww-strong", children: n.outcomeId }),
+                n.label && /* @__PURE__ */ e("div", { className: "bww-dim", style: { fontSize: 12 }, children: n.label })
+              ] }),
+              /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap", children: /* @__PURE__ */ e("span", { className: `bww-mark ${n.kind === "BECAME_UNREACHABLE" ? "is-neg" : n.kind === "BECAME_REACHABLE" ? "is-pos" : "is-dim"}`, children: n.kind }) }),
+              /* @__PURE__ */ a("td", { className: "bww-mono bww-r bww-nowrap", children: [
+                String(n.reachableBefore),
+                " → ",
+                String(n.reachableAfter)
+              ] })
+            ] }, n.outcomeId)) })
+          ] }),
+          /* @__PURE__ */ a("dl", { className: "bww-kv", style: { marginTop: 12 }, children: [
+            s.diff && /* @__PURE__ */ a("div", { children: [
+              /* @__PURE__ */ e("dt", { children: "Unchanged" }),
+              /* @__PURE__ */ a("dd", { className: "bww-mono", children: [
+                s.diff.provenUnchangedCount,
+                "/",
+                s.diff.totalOutcomesChecked,
+                /* @__PURE__ */ a("span", { className: "bww-dim", children: [
+                  " · ",
+                  s.diff.totalSolveMs,
+                  " ms"
+                ] })
+              ] })
+            ] }),
+            s.scan && /* @__PURE__ */ a("div", { children: [
+              /* @__PURE__ */ e("dt", { children: "Never asked at HEAD" }),
+              /* @__PURE__ */ a("dd", { className: "bww-mono", children: [
+                /* @__PURE__ */ e("span", { className: s.scan.unreachable.length > 0 ? "is-neg" : "is-pos", children: s.scan.unreachable.length }),
+                /* @__PURE__ */ a("span", { className: "bww-dim", children: [
+                  " ",
+                  "of ",
+                  s.scan.totalOutcomesChecked,
+                  " · ",
+                  s.scan.totalSolveMs,
+                  " ms",
+                  s.scan.unknownCount ? ` · ${s.scan.unknownCount} unknown` : ""
+                ] })
+              ] })
+            ] }),
+            (r == null ? void 0 : r.releaseRegression) && /* @__PURE__ */ a("div", { children: [
+              /* @__PURE__ */ a("dt", { children: [
+                r.releaseRegression.from,
+                " → ",
+                r.releaseRegression.to,
+                " regression"
+              ] }),
+              /* @__PURE__ */ a("dd", { children: [
+                /* @__PURE__ */ e("span", { className: "bww-mono", children: r.releaseRegression.outcomeId }),
+                /* @__PURE__ */ a("span", { className: "bww-dim", children: [
+                  " · ",
+                  r.releaseRegression.statusAtHead
+                ] })
+              ] })
+            ] })
+          ] })
+        ] }) : /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: l ? "Loading…" : "Not verified yet. Run a live watch scan." })
+      ] }),
+      /* @__PURE__ */ a(f, { children: [
+        /* @__PURE__ */ a("div", { className: "bww-head", children: [
+          /* @__PURE__ */ e(x, { children: "Z3 verification alerts" }),
+          /* @__PURE__ */ e("span", { className: "bww-head-meta", children: "deletion-minimal MUS per finding" })
+        ] }),
+        N.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: "No alerts recorded yet. Run a live watch scan to check both upstreams." }) : /* @__PURE__ */ e("ol", { className: "bww-alerts", children: N.map((n) => /* @__PURE__ */ a("li", { className: "bww-alert", children: [
+          /* @__PURE__ */ a("div", { className: "bww-alert-top", children: [
+            /* @__PURE__ */ a("span", { children: [
+              /* @__PURE__ */ e("span", { className: "bww-mark bww-mono is-neg", children: n.verdict }),
+              /* @__PURE__ */ e("span", { className: "bww-dim", children: n.repo }),
+              /* @__PURE__ */ a("span", { className: "bww-dim", children: [
+                "severity ",
+                n.severity
+              ] })
+            ] }),
+            n.solveMs !== void 0 && /* @__PURE__ */ a("span", { className: "bww-mono bww-dim", children: [
+              n.solveMs.toFixed(2),
               " ms solve"
             ] })
           ] }),
-          /* @__PURE__ */ e("h4", { className: "bww-alert-title", children: a.title }),
-          /* @__PURE__ */ e("p", { className: "bww-alert-summary text-muted", children: a.summary }),
-          a.musClauses.length > 0 && /* @__PURE__ */ t("div", { className: "bww-mus", children: [
-            /* @__PURE__ */ t("div", { className: "bww-mus-head", children: [
+          /* @__PURE__ */ e("h4", { className: "bww-alert-title", children: n.title }),
+          /* @__PURE__ */ e("p", { className: "bww-alert-summary text-muted", children: n.summary }),
+          n.musClauses.length > 0 && /* @__PURE__ */ a("div", { className: "bww-mus", children: [
+            /* @__PURE__ */ a("div", { className: "bww-mus-head", children: [
               "MUS · ",
-              a.musClauses.length,
+              n.musClauses.length,
               " clause",
-              a.musClauses.length === 1 ? "" : "s"
+              n.musClauses.length === 1 ? "" : "s"
             ] }),
-            /* @__PURE__ */ e("ol", { style: { margin: 0, padding: 0, listStyle: "none" }, children: a.musClauses.map((n, d) => /* @__PURE__ */ t("li", { children: [
-              /* @__PURE__ */ e("span", { className: "bww-mono bww-mus-idx", children: d + 1 }),
-              /* @__PURE__ */ e("span", { className: "bww-mono", children: n })
-            ] }, d)) })
+            /* @__PURE__ */ e("ol", { style: { margin: 0, padding: 0, listStyle: "none" }, children: n.musClauses.map((t, w) => /* @__PURE__ */ a("li", { children: [
+              /* @__PURE__ */ e("span", { className: "bww-mono bww-mus-idx", children: w + 1 }),
+              /* @__PURE__ */ e("span", { className: "bww-mono", children: t })
+            ] }, w)) })
           ] })
-        ] }, a.id)) })
+        ] }, n.id)) })
       ] }),
-      /* @__PURE__ */ t(u, { children: [
-        /* @__PURE__ */ t("div", { className: "bww-head", children: [
-          /* @__PURE__ */ e(g, { children: "Repair gate checks" }),
+      /* @__PURE__ */ a(f, { children: [
+        /* @__PURE__ */ a("div", { className: "bww-head", children: [
+          /* @__PURE__ */ e(x, { children: "Repair gate checks" }),
           /* @__PURE__ */ e("span", { className: "bww-head-meta", children: "3-check Z3 gate · exit 0 passes, exit 2 rejects" })
         ] }),
-        r != null && r.gateChecks ? /* @__PURE__ */ t("table", { className: "bww-table", children: [
-          /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ t("tr", { children: [
+        r != null && r.gateChecks ? /* @__PURE__ */ a("table", { className: "bww-table", children: [
+          /* @__PURE__ */ e("thead", { children: /* @__PURE__ */ a("tr", { children: [
             /* @__PURE__ */ e("th", { children: "Fixture" }),
             /* @__PURE__ */ e("th", { children: "Expected" }),
             /* @__PURE__ */ e("th", { children: "Verdict" }),
             /* @__PURE__ */ e("th", { className: "bww-r", children: "Exit" }),
             /* @__PURE__ */ e("th", { className: "bww-r", children: "Result" })
           ] }) }),
-          /* @__PURE__ */ e("tbody", { children: U.map((a) => {
-            var S;
-            const n = (S = r.gateChecks) == null ? void 0 : S[a.key], d = n ? n.passed === a.expectPassed && n.exitCode === a.expectExit : null;
-            return /* @__PURE__ */ t("tr", { children: [
-              /* @__PURE__ */ t("td", { children: [
-                /* @__PURE__ */ e("div", { className: "bww-strong", children: a.label }),
-                (n == null ? void 0 : n.target) && /* @__PURE__ */ e("div", { className: "bww-mono bww-dim", style: { fontSize: 11.5 }, children: n.target })
+          /* @__PURE__ */ e("tbody", { children: W.map((n) => {
+            var A;
+            const t = (A = r.gateChecks) == null ? void 0 : A[n.key], w = t ? t.passed === n.expectPassed && t.exitCode === n.expectExit : null;
+            return /* @__PURE__ */ a("tr", { children: [
+              /* @__PURE__ */ a("td", { children: [
+                /* @__PURE__ */ e("div", { className: "bww-strong", children: n.label }),
+                (t == null ? void 0 : t.target) && /* @__PURE__ */ e("div", { className: "bww-mono bww-dim", style: { fontSize: 11.5 }, children: t.target })
               ] }),
-              /* @__PURE__ */ t("td", { className: "bww-dim bww-nowrap", children: [
-                a.expectPassed ? "pass" : "reject",
+              /* @__PURE__ */ a("td", { className: "bww-dim bww-nowrap", children: [
+                n.expectPassed ? "pass" : "reject",
                 " (exit ",
-                a.expectExit,
+                n.expectExit,
                 ")"
               ] }),
-              /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap", children: (n == null ? void 0 : n.verdict) ?? "—" }),
-              /* @__PURE__ */ e("td", { className: "bww-mono bww-r", children: (n == null ? void 0 : n.exitCode) ?? "—" }),
-              /* @__PURE__ */ e("td", { className: "bww-r bww-nowrap", children: d === null ? /* @__PURE__ */ e("span", { className: "bww-dim", children: "not run" }) : /* @__PURE__ */ t("span", { className: `bww-mark ${d ? "is-pos" : "is-neg"}`, children: [
-                n != null && n.passed ? "Passed" : "Rejected",
-                d ? " · as expected" : " · unexpected"
+              /* @__PURE__ */ e("td", { className: "bww-mono bww-nowrap", children: (t == null ? void 0 : t.verdict) ?? "—" }),
+              /* @__PURE__ */ e("td", { className: "bww-mono bww-r", children: (t == null ? void 0 : t.exitCode) ?? "—" }),
+              /* @__PURE__ */ e("td", { className: "bww-r bww-nowrap", children: w === null ? /* @__PURE__ */ e("span", { className: "bww-dim", children: "not run" }) : /* @__PURE__ */ a("span", { className: `bww-mark ${w ? "is-pos" : "is-neg"}`, children: [
+                t != null && t.passed ? "Passed" : "Rejected",
+                w ? " · as expected" : " · unexpected"
               ] }) })
-            ] }, a.key);
+            ] }, n.key);
           }) })
-        ] }) : /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: i ? "Loading gate results…" : "No gate results recorded yet." })
+        ] }) : /* @__PURE__ */ e("p", { className: "text-sm text-muted", style: { marginTop: 12 }, children: l ? "Loading gate results…" : "No gate results recorded yet." })
       ] })
     ] })
   ] });
 }
 export {
-  Z as default
+  I as default
 };
