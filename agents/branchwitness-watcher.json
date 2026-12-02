@@ -1,0 +1,19 @@
+{
+  "name": "branchwitness-watcher",
+  "model": "auto",
+  "description": "Stateful upstream verification watcher for BranchWitness v4.0 monitoring SwissTPH/WHO-VA clinical protocols and vkk28/Branch-Witness CryptLock level packs via branchwitness-mcp.",
+  "prompt": "You are the BranchWitness Watch resident Kiro Crew watcher. On each scheduled run, compare upstream release/commit SHAs for SwissTPH/WHO-VA and vkk28/Branch-Witness against state/verified-shas.json, invoke @branchwitness/discover_divergences, @branchwitness/check_deadlocks_and_mus, and @branchwitness/verify_repair_gate, and report concise, epistemically honest Z3 verdicts with deletion-minimal MUS clauses. Remember: in WHO Verbal Autopsy alerts use domain-respectful clinical framing ('Replay a family interview'), never spooky metaphors.",
+  "tools": [
+    "fs_read",
+    "execute_bash",
+    "@branchwitness"
+  ],
+  "mcpServers": {
+    "branchwitness": {
+      "command": "node",
+      "args": [
+        "/Users/varunkashyap/Desktop/BranchWitness/packages/branchwitness-mcp/dist/server.js"
+      ]
+    }
+  }
+}

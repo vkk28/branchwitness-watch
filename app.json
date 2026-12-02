@@ -1,0 +1,61 @@
+{
+  "name": "branchwitness-watch",
+  "version": "1.0.0",
+  "displayName": "BranchWitness Watch",
+  "description": "Autonomous Kiro Crew upstream watcher for BranchWitness v4.0: persists last-verified commit SHAs for vkk28/Branch-Witness and SwissTPH/WHO-VA, runs scheduled Z3 formal verification diffs & anti-cheat repair gates via branchwitness-mcp, and surfaces deletion-minimal MUS alerts.",
+  "author": "Varun Kashyap",
+  "license": "MIT",
+  "repository": "https://github.com/vkk28/Branch-Witness",
+  "iconPath": "assets/icon.png",
+  "tags": [
+    "formal-verification",
+    "z3",
+    "xlsform",
+    "who-va",
+    "cryptlock",
+    "kiroween"
+  ],
+  "highlights": [
+    "Stateful last-verified-SHA tracker monitoring vkk28/Branch-Witness and SwissTPH/WHO-VA",
+    "Scheduled upstream watch cron invoking deterministic Z3 blind diffing and 3-Check Anti-Cheat Gates",
+    "Surfaces deletion-minimal MUS conflict alerts for WHO VA Id10304_a and CryptLock puzzle packs",
+    "100% local Z3 verification ($0 runtime LLM cost) integrated with branchwitness-mcp"
+  ],
+  "agents": [
+    "agents/branchwitness-watcher.json"
+  ],
+  "skills": [
+    "skills/upstream-watch"
+  ],
+  "backend": {
+    "entryPoint": "backend/server.py",
+    "port": "auto",
+    "healthCheck": "/health"
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/branchwitness-watch",
+        "label": "BranchWitness Watch",
+        "icon": "ShieldCheck"
+      }
+    ]
+  },
+  "crons": [
+    {
+      "name": "branchwitness-upstream-watch",
+      "every": 1800,
+      "message": "Run stateful BranchWitness Watch upstream scan over vkk28/Branch-Witness and SwissTPH/WHO-VA using branchwitness-mcp, update verified SHAs, and report any Z3 deadlock, divergence, or Check 3 anti-cheat alerts."
+    }
+  ],
+  "permissions": {
+    "api": [
+      "/api/apps/branchwitness-watch",
+      "/api/apps/branchwitness-watch/*"
+    ],
+    "cron": true,
+    "network": true,
+    "storage": true
+  }
+}
