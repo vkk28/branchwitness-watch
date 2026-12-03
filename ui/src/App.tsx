@@ -155,6 +155,12 @@ const CSS = `
 .bww-mus-idx { color: var(--bww-dim); }
 `
 
+/**
+ * The SDK fetches paths as given and checks them against app.json permissions.api.
+ * A process-backed app is reverse-proxied at /apps/<name>/api/*; the backend sees /api/*.
+ */
+const API_BASE = '/apps/branchwitness-watch/api'
+
 const SHA_RE = /^[0-9a-f]{7,40}$/i
 
 /** Short SHA for real commit hashes; non-SHA markers (e.g. "uncommitted-workspace") are shown verbatim. */
@@ -205,7 +211,7 @@ export default function BranchwitnessWatch() {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<WatchState>('/state')
+      const data = await api.get<WatchState>(`${API_BASE}/state`)
       setState(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -218,7 +224,7 @@ export default function BranchwitnessWatch() {
     setScanning(true)
     setError(null)
     try {
-      const data = await api.post<WatchState>('/scan', {})
+      const data = await api.post<WatchState>(`${API_BASE}/scan`, {})
       setState(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))

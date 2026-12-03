@@ -26,7 +26,10 @@ import urllib.request
 from typing import Any
 
 APP_ROOT = pathlib.Path(__file__).resolve().parent.parent
-STATE_DIR = pathlib.Path(os.environ.get("BRANCHWITNESS_WATCH_STATE_DIR", str(APP_ROOT / "state")))
+# Kiro Crew keeps only the app's `data/` folder across `kirocrew app update`; every other
+# file is replaced from the source tree. State therefore lives under `data/state/`.
+LEGACY_STATE_DIR = APP_ROOT / "state"
+STATE_DIR = pathlib.Path(os.environ.get("BRANCHWITNESS_WATCH_STATE_DIR", str(APP_ROOT / "data" / "state")))
 STATE_FILE = STATE_DIR / "verified-shas.json"
 FORMS_DIR = STATE_DIR / "forms"
 
@@ -257,7 +260,27 @@ def verify_who_upstream(prev_state: dict[str, Any], who_info: dict[str, Any], no
     }
 
 
+def _migrate_legacy_state() -> None:
+    """Copy state from the pre-1.1 `state/` folder into `data/state/` once."""
+    legacy = LEGACY_STATE_DIR / "verified-shas.json"
+    if STATE_FILE.exists() or not legacy.exists() or LEGACY_STATE_DIR.resolve() == STATE_DIR.resolve():
+        return
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(legacy, STATE_FILE)
+    legacy_forms = LEGACY_STATE_DIR / "forms"
+    if legacy_forms.is_dir():
+        shutil.copytree(legacy_forms, FORMS_DIR, dirs_exist_ok=True)
+
+
+def _write_state(state: dict[str, Any]) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(STATE_FILE)
+
+
 def load_state() -> dict[str, Any]:
+    _migrate_legacy_state()
     if STATE_FILE.exists():
         try:
             return json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -275,7 +298,16 @@ def load_state() -> dict[str, Any]:
 
 
 def run_stateful_watch_scan() -> dict[str, Any]:
+    """Run one scan. A file lock keeps the cron and the dashboard button from racing."""
+    import fcntl
+
     STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(STATE_DIR / ".scan.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _run_scan_locked()
+
+
+def _run_scan_locked() -> dict[str, Any]:
     prev_state = load_state()
     prev_repos = prev_state.get("repos", {})
     now = _utc_now()
@@ -440,7 +472,7 @@ def run_stateful_watch_scan() -> dict[str, Any]:
         "history": (prev_state.get("history", []) + [scan_record])[-25:],
     }
 
-    STATE_FILE.write_text(json.dumps(next_state, indent=2) + "\n", encoding="utf-8")
+    _write_state(next_state)
     return next_state
 
 

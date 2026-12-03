@@ -1,7 +1,7 @@
 import { jsxs as a, Fragment as u, jsx as e } from "react/jsx-runtime";
-import { useAppApi as D } from "@kirocrew/app-sdk";
-import { PageHeader as U, StatCard as g, Card as f, CardTitle as x } from "@kirocrew/app-sdk/ui";
-import { useState as h, useEffect as R } from "react";
+import { useAppApi as U } from "@kirocrew/app-sdk";
+import { PageHeader as $, StatCard as g, Card as f, CardTitle as x } from "@kirocrew/app-sdk/ui";
+import { useState as m, useEffect as R } from "react";
 const O = `
 .bww { --bww-rule: color-mix(in srgb, currentColor 11%, transparent);
   --bww-rule-strong: color-mix(in srgb, currentColor 20%, transparent);
@@ -61,7 +61,7 @@ const O = `
   margin-bottom: 4px; }
 .bww-mus li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 3px 0; font-size: 12px; }
 .bww-mus-idx { color: var(--bww-dim); }
-`, V = /^[0-9a-f]{7,40}$/i;
+`, M = "/apps/branchwitness-watch/api", V = /^[0-9a-f]{7,40}$/i;
 function p(i) {
   return i ? V.test(i) ? i.slice(0, 12) : i : "—";
 }
@@ -72,36 +72,36 @@ function v(i) {
 }
 function j(i, r) {
   if (!i) return null;
-  const m = Date.parse(i);
-  if (Number.isNaN(m)) return null;
-  const l = Math.max(0, Math.round((r - m) / 1e3));
+  const h = Date.parse(i);
+  if (Number.isNaN(h)) return null;
+  const l = Math.max(0, Math.round((r - h) / 1e3));
   if (l < 60) return "just now";
   const d = Math.round(l / 60);
   if (d < 60) return `${d} min ago`;
   const c = Math.round(d / 60);
   return c < 48 ? `${c} h ago` : `${Math.round(c / 24)} d ago`;
 }
-const W = [
+const P = [
   { key: "antiCheatControl", label: "Anti-cheat control (naive door-deleting fix)", expectPassed: !1, expectExit: 2 },
   { key: "kiroSurgicalRepair", label: "Kiro surgical repair (flow-patcher)", expectPassed: !0, expectExit: 0 }
 ];
-function I() {
+function Z() {
   var E;
-  const i = D(), [r, m] = h(null), [l, d] = h(!0), [c, S] = h(!1), [k, b] = h(null), [M, z] = h(() => Date.now()), H = async () => {
+  const i = U(), [r, h] = m(null), [l, d] = m(!0), [c, S] = m(!1), [k, b] = m(null), [z, H] = m(() => Date.now()), T = async () => {
     d(!0), b(null);
     try {
-      const n = await i.get("/state");
-      m(n);
+      const n = await i.get(`${M}/state`);
+      h(n);
     } catch (n) {
       b(n instanceof Error ? n.message : String(n));
     } finally {
       d(!1);
     }
-  }, T = async () => {
+  }, L = async () => {
     S(!0), b(null);
     try {
-      const n = await i.post("/scan", {});
-      m(n);
+      const n = await i.post(`${M}/scan`, {});
+      h(n);
     } catch (n) {
       b(n instanceof Error ? n.message : String(n));
     } finally {
@@ -109,15 +109,15 @@ function I() {
     }
   };
   R(() => {
-    H();
+    T();
   }, []), R(() => {
-    const n = window.setInterval(() => z(Date.now()), 3e4);
+    const n = window.setInterval(() => H(Date.now()), 3e4);
     return () => window.clearInterval(n);
   }, []);
-  const y = r ? Object.values(r.repos) : [], N = (r == null ? void 0 : r.latestAlerts) ?? [], s = r == null ? void 0 : r.whoUpstream, o = (E = r == null ? void 0 : r.gateChecks) == null ? void 0 : E.antiCheatControl, L = (o == null ? void 0 : o.passed) === !1 ? "ENFORCED" : (o == null ? void 0 : o.passed) === !0 ? "NOT ENFORCED" : "PENDING", C = j(r == null ? void 0 : r.lastScanAt, M);
+  const y = r ? Object.values(r.repos) : [], N = (r == null ? void 0 : r.latestAlerts) ?? [], s = r == null ? void 0 : r.whoUpstream, o = (E = r == null ? void 0 : r.gateChecks) == null ? void 0 : E.antiCheatControl, D = (o == null ? void 0 : o.passed) === !1 ? "ENFORCED" : (o == null ? void 0 : o.passed) === !0 ? "NOT ENFORCED" : "PENDING", C = j(r == null ? void 0 : r.lastScanAt, z);
   return /* @__PURE__ */ a(u, { children: [
     /* @__PURE__ */ e(
-      U,
+      $,
       {
         title: "BranchWitness Watch",
         subtitle: "Stateful Z3 upstream watcher for SwissTPH/WHO-VA and vkk28/Branch-Witness"
@@ -129,7 +129,7 @@ function I() {
         /* @__PURE__ */ e(g, { label: "Watched Repos", value: r ? String(y.length) : "—", accent: !0 }),
         /* @__PURE__ */ e(g, { label: "Stateful Scans", value: r ? String(r.scanCount) : "—" }),
         /* @__PURE__ */ e(g, { label: "Z3 MUS Alerts", value: r ? String(N.length) : "—" }),
-        /* @__PURE__ */ e(g, { label: "Anti-Cheat Gate", value: L })
+        /* @__PURE__ */ e(g, { label: "Anti-Cheat Gate", value: D })
       ] }),
       /* @__PURE__ */ a("div", { children: [
         /* @__PURE__ */ a("div", { className: "bww-status", children: [
@@ -152,7 +152,7 @@ function I() {
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ e("button", { className: "bww-btn", onClick: () => void T(), disabled: c, children: c ? "Running Z3 Watch Scan…" : "Run Live Watch Scan" })
+          /* @__PURE__ */ e("button", { className: "bww-btn", onClick: () => void L(), disabled: c, children: c ? "Running Z3 Watch Scan…" : "Run Live Watch Scan" })
         ] }),
         k && /* @__PURE__ */ a("p", { className: "bww-error", role: "alert", children: [
           /* @__PURE__ */ e("span", { className: "bww-mark", children: "ERROR" }),
@@ -350,7 +350,7 @@ function I() {
             /* @__PURE__ */ e("th", { className: "bww-r", children: "Exit" }),
             /* @__PURE__ */ e("th", { className: "bww-r", children: "Result" })
           ] }) }),
-          /* @__PURE__ */ e("tbody", { children: W.map((n) => {
+          /* @__PURE__ */ e("tbody", { children: P.map((n) => {
             var A;
             const t = (A = r.gateChecks) == null ? void 0 : A[n.key], w = t ? t.passed === n.expectPassed && t.exitCode === n.expectExit : null;
             return /* @__PURE__ */ a("tr", { children: [
@@ -378,5 +378,5 @@ function I() {
   ] });
 }
 export {
-  I as default
+  Z as default
 };

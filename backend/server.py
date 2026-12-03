@@ -9,7 +9,8 @@ from __future__ import annotations
 import json
 import os
 import sys
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 from watcher import load_state, run_stateful_watch_scan
 
@@ -17,36 +18,47 @@ PORT = int(os.environ.get("PORT", 9100))
 APP_NAME = os.environ.get("KIROCREW_APP_NAME", "branchwitness-watch")
 
 
+VERSION = "1.1.0"
+
+
 class Handler(BaseHTTPRequestHandler):
+    # The Kiro Crew gateway reverse-proxies the UI's /apps/<app>/api/<path> calls to this
+    # process as /api/<path> (see app.json permissions.api).
+    def _route(self) -> str:
+        return urlsplit(self.path).path
+
     def do_GET(self):
-        if self.path == "/health":
-            self._json(200, {"status": "ok", "app": APP_NAME, "version": "1.0.0"})
-        elif self.path in ("/api/apps/branchwitness-watch/status", "/status"):
+        path = self._route()
+        if path in ("/health", "/api/health"):
+            self._json(200, {"status": "ok", "app": APP_NAME, "version": VERSION})
+        elif path == "/api/status":
             state = load_state()
             self._json(
                 200,
                 {
                     "app": APP_NAME,
-                    "version": "1.0.0",
+                    "version": VERSION,
                     "scanCount": state.get("scanCount", 0),
                     "lastScanAt": state.get("lastScanAt"),
                     "alertCount": len(state.get("latestAlerts", [])),
                 },
             )
-        elif self.path in ("/api/apps/branchwitness-watch/state", "/state"):
-            state = load_state()
-            if state.get("scanCount", 0) == 0:
-                state = run_stateful_watch_scan()
-            self._json(200, state)
+        elif path == "/api/state":
+            self._json(200, load_state())
         else:
-            self._json(404, {"error": "not found", "path": self.path})
+            self._json(404, {"error": "not found", "path": path})
 
     def do_POST(self):
-        if self.path in ("/api/apps/branchwitness-watch/scan", "/scan"):
-            state = run_stateful_watch_scan()
+        path = self._route()
+        if path == "/api/scan":
+            try:
+                state = run_stateful_watch_scan()
+            except Exception as exc:
+                self._json(500, {"error": f"scan failed: {exc}"})
+                return
             self._json(200, state)
         else:
-            self._json(404, {"error": "not found", "path": self.path})
+            self._json(404, {"error": "not found", "path": path})
 
     def _json(self, code: int, data: dict):
         self.send_response(code)
@@ -58,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-class Server(HTTPServer):
+class Server(ThreadingHTTPServer):
     allow_reuse_address = not sys.platform.startswith("win")
 
 

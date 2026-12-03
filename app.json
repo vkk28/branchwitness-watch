@@ -1,6 +1,6 @@
 {
   "name": "branchwitness-watch",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "BranchWitness Watch",
   "description": "Autonomous Kiro Crew upstream watcher for BranchWitness: persists last-verified commit SHAs for vkk28/Branch-Witness and SwissTPH/WHO-VA, downloads and diffs upstream WHO XLSForms via Z3, runs anti-cheat repair gates, and surfaces deletion-minimal MUS alerts.",
   "author": "Varun Kashyap",
@@ -19,7 +19,7 @@
     "Stateful last-verified-SHA tracker monitoring vkk28/Branch-Witness and SwissTPH/WHO-VA",
     "Scheduled upstream watch cron invoking deterministic Z3 blind diffing and 3-Check Anti-Cheat Gates",
     "Surfaces deletion-minimal MUS conflict alerts for WHO VA Id10304_a and CryptLock puzzle packs",
-    "100% local Z3 verification ($0 runtime LLM cost) integrated with branchwitness-mcp"
+    "Local Z3 verification via @branchwitness/cli, run by a script cron with no model turn"
   ],
   "agents": [
     "agents/branchwitness-watcher.json"
@@ -46,13 +46,17 @@
     {
       "name": "branchwitness-upstream-watch",
       "every": 1800,
-      "message": "Run stateful BranchWitness Watch upstream scan over vkk28/Branch-Witness and SwissTPH/WHO-VA using branchwitness-mcp, update verified SHAs, and report any Z3 deadlock, divergence, or Check 3 anti-cheat alerts."
+      "script": "backend/cron_scan.py:run",
+      "message": "Stateful BranchWitness Watch upstream scan over vkk28/Branch-Witness and SwissTPH/WHO-VA via the local @branchwitness/cli (no model turn).",
+      "persistent_session": false,
+      "timeout": 180,
+      "timeout_secs": 240
     }
   ],
   "permissions": {
     "api": [
-      "/api/apps/branchwitness-watch",
-      "/api/apps/branchwitness-watch/*"
+      "/apps/branchwitness-watch/api",
+      "/apps/branchwitness-watch/api/*"
     ],
     "cron": true,
     "network": true,
